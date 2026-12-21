@@ -1,4 +1,4 @@
-# stock-list
+# hermes
 
 A simple shared table: **item name, qty, stock**. Anyone with the link can read it.
 Only you can edit, behind an owner password.
@@ -20,13 +20,13 @@ Only you can edit, behind an owner password.
 1. Create the D1 database:
    ```bash
    cd worker
-   wrangler d1 create stock-list
+   wrangler d1 create hermes
    ```
    Copy the `database_id` it prints into `wrangler.toml` (replacing `REPLACE_WITH_D1_DATABASE_ID`).
 
 2. Apply the schema:
    ```bash
-   wrangler d1 execute stock-list --file=./schema.sql --remote
+   wrangler d1 execute hermes --file=./schema.sql --remote
    ```
 
 3. Set the owner password (a long random string):
@@ -38,7 +38,7 @@ Only you can edit, behind an owner password.
    ```bash
    wrangler deploy
    ```
-   Note the Worker URL, e.g. `https://stock-list.<your-subdomain>.workers.dev`.
+   Note the Worker URL, e.g. `https://hermes.<your-subdomain>.workers.dev`.
 
 5. Put that URL into the pages. Edit the two HTML files and set:
    - in `site/index.html`: `const API = 'https://<worker-url>/api/items';`

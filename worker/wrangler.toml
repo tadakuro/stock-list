@@ -1,8 +1,8 @@
-name = "stock-list"
+name = "hermes"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "stock-list"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_name = "hermes"
+database_id = "edb0109ea2e44731ace25b60fa8f9509"
