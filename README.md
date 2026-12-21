@@ -55,6 +55,13 @@ Only you can edit, behind an owner password.
 - `CF_API_TOKEN` — Cloudflare token with Worker+D1 edit permission
 - `CF_ACCOUNT_ID` — your Cloudflare account id
 
+## Tests
+
+```bash
+node test/worker.test.js   # 16 checks: auth (401), create/patch/delete, validation
+node test/pages.test.js    # public table + sold-out highlight + owner password gate
+```
+
 ## Notes / limits
 
 - The public page is fully public by design. Do **not** put anything secret in it.
