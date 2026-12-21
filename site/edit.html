@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit stock</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         padding: 20px 16px 60px; max-width: 860px; margin-inline: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .muted { opacity: .7; font-size: .9rem; }
+  .card { border: 1px solid #8884; border-radius: 14px; padding: 14px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #8883; vertical-align: middle; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+  input[type=text], input[type=number], input[type=password] {
+    font: inherit; padding: 7px 9px; border-radius: 9px; border: 1px solid #8884; width: 100%;
+  }
+  input[type=number] { width: 90px; }
+  button { font: inherit; padding: 7px 11px; border-radius: 9px; border: 1px solid #8884; cursor: pointer; }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  button.danger { color: #e11d48; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .msg { padding: 10px 12px; border-radius: 10px; margin: 12px 0; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: #16a34a22; border: 1px solid #16a34a66; }
+  .msg.err { background: #e11d4822; border: 1px solid #e11d4866; }
+  .lock { max-width: 360px; margin: 40px auto; }
+  .hidden { display: none !important; }
+  footer { margin-top: 24px; font-size: .8rem; opacity: .6; }
+</style>
+</head>
+<body>
+  <h1>Edit stock</h1>
+  <p class="muted">Only the owner can write. Visitors on the main page stay read-only.</p>
+
+  <div id="lock" class="card lock">
+    <div class="row">
+      <input id="key" type="password" placeholder="Owner password" autocomplete="current-password" style="flex:1 1 220px">
+      <button id="unlock" class="primary" type="button">Unlock</button>
+    </div>
+    <div id="lockmsg" class="msg err"></div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <strong>Add item</strong>
+      </div>
+      <div class="row">
+        <input id="newName" type="text" placeholder="Item name" style="flex:1 1 180px">
+        <input id="newQty" type="number" placeholder="Qty" value="0" style="width:90px">
+        <input id="newStock" type="number" placeholder="Stock" value="0" style="width:90px">
+        <button id="addBtn" class="primary" type="button">Add</button>
+      </div>
+      <div id="addmsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Item</th><th class="num">Qty</th><th class="num">Stock</th><th></th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty" class="muted hidden" style="padding:16px 0">No items yet.</div>
+    </div>
+
+    <div class="row">
+      <button id="refresh" type="button">Refresh</button>
+      <a href="./" style="font-size:.9rem">← Back to stock</a>
+    </div>
+    <footer>Changes save immediately. Password stays in this tab only (sessionStorage).</footer>
+  </div>
+
+<script src="config.js"></script>
+<script>
+const API_BASE = (window.STOCK_API || '') + '/api';
+const KEY_STORE = 'stock_list_edit_key';
+
+const $ = (id) => document.getElementById(id);
+let key = sessionStorage.getItem(KEY_STORE) || '';
+let items = [];
+
+const money = (n) => Number(n || 0).toLocaleString();
+
+function msg(el, text, kind) {
+  el.textContent = text;
+  el.className = 'msg show ' + (kind || 'ok');
+  setTimeout(() => { el.classList.remove('show'); }, 4000);
+}
+
+function authHeaders() {
+  return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key };
+}
+
+function render() {
+  const tb = $('tbody');
+  tb.innerHTML = '';
+  if (!items.length) { $('empty').classList.remove('hidden'); return; }
+  $('empty').classList.add('hidden');
+  for (const it of items) {
+    const tr = document.createElement('tr');
+    if (Number(it.stock) <= 0) tr.style.background = '#e11d481a';
+
+    const tdName = document.createElement('td');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text'; nameInput.value = it.name;
+    nameInput.dataset.id = it.id;
+    nameInput.dataset.field = 'name';
+    tdName.appendChild(nameInput);
+
+    const tdQty = document.createElement('td');
+    const q = document.createElement('input');
+    q.type = 'number'; q.value = it.qty; q.dataset.id = it.id; q.dataset.field = 'qty';
+    tdQty.appendChild(q);
+
+    const tdStock = document.createElement('td');
+    const s = document.createElement('input');
+    s.type = 'number'; s.value = it.stock; s.dataset.id = it.id; s.dataset.field = 'stock';
+    tdStock.appendChild(s);
+
+    const tdAct = document.createElement('td');
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'danger'; del.textContent = 'Delete';
+    del.addEventListener('click', () => removeItem(it));
+    tdAct.appendChild(del);
+
+    tr.append(tdName, tdQty, tdStock, tdAct);
+    tb.appendChild(tr);
+  }
+}
+
+// Save any changed fields on blur, per row.
+$('tbody').addEventListener('focusout', async (e) => {
+  const el = e.target;
+  if (!el.dataset || !el.dataset.id || !el.dataset.field) return;
+  if (el.dataset.field === 'name' && !String(el.value).trim()) { el.value = (items.find(i => String(i.id) === el.dataset.id) || {}).name || ''; return; }
+  await saveRow(el.dataset.id, el.dataset.field, el.value);
+});
+
+async function saveRow(id, field, value) {
+  const body = {};
+  body[field] = field === 'name' ? String(value).trim() : Math.trunc(Number(value) || 0);
+  try {
+    const res = await fetch(API_BASE + '/items/' + encodeURIComponent(id), {
+      method: 'PATCH', headers: authHeaders(), body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    const i = items.find(x => String(x.id) === String(id));
+    if (i) i[field] = body[field];
+  } catch (err) {
+    msg($('addmsg'), 'Save failed: ' + err.message, 'err');
+    load();
+  }
+}
+
+async function removeItem(it) {
+  if (!confirm('Delete "' + it.name + '"?')) return;
+  try {
+    const res = await fetch(API_BASE + '/items/' + encodeURIComponent(it.id), {
+      method: 'DELETE', headers: authHeaders(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    items = items.filter(x => String(x.id) !== String(it.id));
+    render();
+    msg($('addmsg'), 'Deleted.', 'ok');
+  } catch (err) {
+    msg($('addmsg'), 'Delete failed: ' + err.message, 'err');
+  }
+}
+
+async function addItem() {
+  const name = $('newName').value.trim();
+  if (!name) { msg($('addmsg'), 'Enter an item name.', 'err'); return; }
+  const body = {
+    name,
+    qty: Math.trunc(Number($('newQty').value) || 0),
+    stock: Math.trunc(Number($('newStock').value) || 0),
+  };
+  try {
+    const res = await fetch(API_BASE + '/items', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    $('newName').value = ''; $('newQty').value = '0'; $('newStock').value = '0';
+    items.push(data.item);
+    render();
+    msg($('addmsg'), 'Added: ' + name, 'ok');
+  } catch (err) {
+    msg($('addmsg'), 'Add failed: ' + err.message, 'err');
+  }
+}
+
+async function load() {
+  try {
+    const res = await fetch(API_BASE + '/items', { headers: { Accept: 'application/json' } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    items = data.items || [];
+    render();
+  } catch (err) {
+    msg($('addmsg'), 'Load failed: ' + err.message, 'err');
+  }
+}
+
+async function unlock() {
+  const k = $('key').value.trim();
+  if (!k) { msg($('lockmsg'), 'Enter the password.', 'err'); return; }
+  key = k;
+  sessionStorage.setItem(KEY_STORE, k);
+  // Fail fast on a wrong password with an authenticated probe.
+  try {
+    const res = await fetch(API_BASE + '/check', { headers: authHeaders() });
+    if (!res.ok) throw new Error('wrong password');
+  } catch (err) {
+    key = '';
+    sessionStorage.removeItem(KEY_STORE);
+    msg($('lockmsg'), 'Wrong password.', 'err');
+    return;
+  }
+  $('lock').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  load();
+}
+
+$('unlock').addEventListener('click', unlock);
+$('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(); });
+$('addBtn').addEventListener('click', addItem);
+$('refresh').addEventListener('click', load);
+
+// If we already have a key in this tab, go straight in.
+if (key) { $('lock').classList.add('hidden'); $('app').classList.remove('hidden'); load(); }
+else { $('key').focus(); }
+</script>
+</body>
+</html>

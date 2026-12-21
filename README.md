@@ -1,0 +1,64 @@
+# stock-list
+
+A simple shared table: **item name, qty, stock**. Anyone with the link can read it.
+Only you can edit, behind an owner password.
+
+## How it works
+
+- `site/index.html` — public read-only table. Sells-out rows are highlighted. Polls every 60s.
+- `site/edit.html` — owner page. Ask for the password, then add / edit / delete rows.
+- `worker/worker.js` — Cloudflare Worker + D1.
+  - `GET  /api/items`            public read (no password)
+  - `GET  /api/check`            protected password probe
+  - `POST /api/items`            create (password)
+  - `PATCH /api/items/:id`       edit (password)
+  - `DELETE /api/items/:id`      delete (password, soft)
+- Writes are rejected unless the request carries `Authorization: Bearer <EDIT_KEY>`.
+
+## First-time setup
+
+1. Create the D1 database:
+   ```bash
+   cd worker
+   wrangler d1 create stock-list
+   ```
+   Copy the `database_id` it prints into `wrangler.toml` (replacing `REPLACE_WITH_D1_DATABASE_ID`).
+
+2. Apply the schema:
+   ```bash
+   wrangler d1 execute stock-list --file=./schema.sql --remote
+   ```
+
+3. Set the owner password (a long random string):
+   ```bash
+   wrangler secret put EDIT_KEY
+   ```
+
+4. Deploy the Worker:
+   ```bash
+   wrangler deploy
+   ```
+   Note the Worker URL, e.g. `https://stock-list.<your-subdomain>.workers.dev`.
+
+5. Put that URL into the pages. Edit the two HTML files and set:
+   - in `site/index.html`: `const API = 'https://<worker-url>/api/items';`
+   - in `site/edit.html`: `const API_BASE = 'https://<worker-url>/api';`
+
+   Easiest: open each file and replace the fallback values (`window.__STOCK_API__` /
+   `window.__STOCK_API_BASE__`) via a `config.js`, or just edit the two constants.
+
+6. Push to `main`. GitHub Actions deploys the Worker (needs `CF_API_TOKEN` and
+   `CF_ACCOUNT_ID` repo secrets) and the static site to Pages.
+
+## Repository secrets
+
+- `CF_API_TOKEN` — Cloudflare token with Worker+D1 edit permission
+- `CF_ACCOUNT_ID` — your Cloudflare account id
+
+## Notes / limits
+
+- The public page is fully public by design. Do **not** put anything secret in it.
+- `qty` = sold/ordered amount, `stock` = currently on hand. Sold out = stock <= 0.
+- Soft deletes keep the row in D1 but hide it from the public list.
+- No authentication for readers (as requested). Editing is guarded by the password
+  only on the Worker; the password is sent per request and never stored in the page.
