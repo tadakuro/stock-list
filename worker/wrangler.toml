@@ -4,4 +4,5 @@ compatibility_date = "2025-01-01"
 
 [[d1_databases]]
 binding = "DB"
+database_name = "hermes"
 database_id = "521747c3-78af-4dd7-b720-8008e79cf56c"

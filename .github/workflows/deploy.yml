@@ -24,8 +24,8 @@ jobs:
       - name: Apply D1 schema
         run: |
           npm install -g wrangler
-          wrangler d1 execute hermes --file=./worker/schema.sql --remote
-        workingDirectory: worker
+          wrangler d1 execute hermes --file=./schema.sql --remote
+        working-directory: worker
 
   deploy-worker:
     runs-on: ubuntu-latest
