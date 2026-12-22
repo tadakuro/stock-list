@@ -124,7 +124,7 @@ const tick = () => new Promise(r => setTimeout(r, 15));
     }
     const pills = [];
     rows.forEach(r => findAll(r, 'span').forEach(s => pills.push(s.textContent)));
-    check('1 Sold out + 2 In stock', pills.filter(t => t === 'Sold out').length === 1 && pills.filter(t => t === 'In stock').length === 2, pills);
+    check('status pills: 1 Sold out, 2 Low stock (stock<=5)', pills.filter(t => t === 'Sold out').length === 1 && pills.filter(t => t === 'Low stock').length === 2, pills);
   }
 
   console.log('\n--- edit.html (owner) ---');
