@@ -56,6 +56,32 @@ Only you can edit, behind an owner password.
 - `CF_API_TOKEN` — Cloudflare token with Worker+D1 edit permission
 - `CF_ACCOUNT_ID` — your Cloudflare account id
 
+## Deploying via GitHub Actions (recommended)
+
+The workflow `.github/workflows/deploy.yml` does everything through Cloudflare's API
+(no local wrangler login needed):
+
+- **On every push to `main`**: deploys the Worker, then deploys the static site to Pages.
+- **Manually (Actions tab → Run workflow → check `apply_schema`)**: also applies
+  `worker/schema.sql` (creates the `hermes_items` table). It's idempotent.
+
+Required repo secrets:
+- `CF_API_TOKEN` — Cloudflare API token with Workers + D1 edit permission
+- `CF_ACCOUNT_ID` — your Cloudflare account ID
+
+To deploy for the first time:
+1. Create the D1 database in the dashboard and copy its **Database ID** (keep the one
+   already in `worker/wrangler.toml` if it's the correct one).
+2. Add the two secrets above in repo *Settings → Secrets and variables → Actions*.
+3. Actions → Deploy → **Run workflow** → check `apply_schema` → Run.
+4. After the Worker deploys, copy its URL and set `site/config.js`:
+   `window.STOCK_API = "https://hermes.<subdomain>.workers.dev/api";`
+   then push (that also deploys the pages).
+5. The owner password is set as a Worker secret, not in Actions: `wrangler secret put
+   EDIT_KEY` once locally, OR set it via `wrangler secret put` in the dashboard's
+   Worker settings → Variables/Secrets. (Actions cannot set secrets from a repo
+   variable safely; use the dashboard or a one-time local command.)
+
 ## Tests
 
 ```bash
