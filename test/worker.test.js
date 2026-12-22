@@ -11,12 +11,12 @@ const DB = {
       bind(...vals) {
         return {
           async first() {
-            if (s.includes('INSERT INTO items')) {
+            if (s.includes('INSERT INTO hermes_items')) {
               const row = { id: seq++, name: vals[0], qty: vals[1], stock: vals[2], updated_at: 'now', deleted: 0 };
               rows.push(row);
               return { id: row.id, name: row.name, qty: row.qty, stock: row.stock, updated_at: row.updated_at };
             }
-            if (s.includes('UPDATE items SET') && !s.includes('deleted = 1')) {
+            if (s.includes('UPDATE hermes_items SET') && !s.includes('deleted = 1')) {
               const id = Number(vals[vals.length - 1]);
               const r = rows.find(x => x.id === id);
               if (!r) return null;
@@ -28,7 +28,7 @@ const DB = {
             return null;
           },
           async all() {
-            if (s.includes('SELECT ') && s.includes('FROM items')) {
+            if (s.includes('SELECT ') && s.includes('FROM hermes_items')) {
               return { results: rows.filter(r => !r.deleted).map(r => ({ id: r.id, name: r.name, qty: r.qty, stock: r.stock, updated_at: r.updated_at })).sort((a, b) => a.name.localeCompare(b.name)) };
             }
             return { results: [] };
@@ -45,7 +45,7 @@ const DB = {
         };
       },
       async all() {
-        if (s.includes('SELECT ') && s.includes('FROM items')) {
+        if (s.includes('SELECT ') && s.includes('FROM hermes_items')) {
           return { results: rows.filter(r => !r.deleted).map(r => ({ id: r.id, name: r.name, qty: r.qty, stock: r.stock, updated_at: r.updated_at })).sort((a, b) => a.name.localeCompare(b.name)) };
         }
         return { results: [] };

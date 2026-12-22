@@ -24,7 +24,8 @@ Only you can edit, behind an owner password.
    ```
    Copy the `database_id` it prints into `wrangler.toml` (replacing `REPLACE_WITH_D1_DATABASE_ID`).
 
-2. Apply the schema:
+2. Apply the schema (creates the separate `hermes_items` table — it does not touch
+   sales-notes' tables):
    ```bash
    wrangler d1 execute hermes --file=./schema.sql --remote
    ```

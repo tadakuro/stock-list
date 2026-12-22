@@ -52,7 +52,7 @@ export default {
       // ---- public read ----
       if (req.method === 'GET' && url.pathname === '/api/items') {
         const { results } = await env.DB.prepare(
-          `SELECT ${ITEM_COLS} FROM items WHERE deleted = 0 ORDER BY name COLLATE NOCASE LIMIT 500`
+          `SELECT ${ITEM_COLS} FROM hermes_items WHERE deleted = 0 ORDER BY name COLLATE NOCASE LIMIT 500`
         ).all();
         return json({ items: results });
       }
@@ -68,7 +68,7 @@ export default {
         const qty = Number.isFinite(+body?.qty) ? Math.trunc(+body.qty) : 0;
         const stock = Number.isFinite(+body?.stock) ? Math.trunc(+body.stock) : 0;
         const r = await env.DB.prepare(
-          `INSERT INTO items (name, qty, stock) VALUES (?, ?, ?) RETURNING ${ITEM_COLS}`
+          `INSERT INTO hermes_items (name, qty, stock) VALUES (?, ?, ?) RETURNING ${ITEM_COLS}`
         ).bind(name, qty, stock).first();
         return json({ item: r }, 201);
       }
@@ -87,7 +87,7 @@ export default {
         sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')");
         vals.push(Number(m[1]));
         const r = await env.DB.prepare(
-          `UPDATE items SET ${sets.join(', ')} WHERE id = ? AND deleted = 0 RETURNING ${ITEM_COLS}`
+          `UPDATE hermes_items SET ${sets.join(', ')} WHERE id = ? AND deleted = 0 RETURNING ${ITEM_COLS}`
         ).bind(...vals).first();
         if (!r) return json({ error: 'not found' }, 404);
         return json({ item: r });
@@ -96,7 +96,7 @@ export default {
       // ---- delete (soft) ----
       if (req.method === 'DELETE' && m) {
         const r = await env.DB.prepare(
-          `UPDATE items SET deleted = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND deleted = 0`
+          `UPDATE hermes_items SET deleted = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND deleted = 0`
         ).bind(Number(m[1])).run();
         if (!r?.meta?.changes) return json({ error: 'not found' }, 404);
         return json({ ok: true });
