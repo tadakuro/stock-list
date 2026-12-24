@@ -158,7 +158,7 @@
 
   .form-grid {
     display: grid; gap: 12px; padding: 18px;
-    grid-template-columns: minmax(0, 1fr) 110px 110px auto;
+    grid-template-columns: minmax(0, 1fr) 120px auto;
     align-items: end;
   }
   .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -179,7 +179,7 @@
   tbody tr { transition: background .12s; }
   tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
   tbody input[type=text] { font-weight: 600; }
-  tbody td:nth-child(2) input, tbody td:nth-child(3) input { width: 92px; }
+  tbody td:nth-child(2) input { width: 100px; }
 
   .msg {
     padding: 11px 13px; border-radius: 11px; margin: 12px 0 0; display: none;
@@ -198,8 +198,7 @@
 
   @media (max-width: 720px) {
     .wrap { padding: 24px 14px 56px; }
-    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .form-grid .field:nth-child(1) { grid-column: 1 / -1; }
+    .form-grid { grid-template-columns: minmax(0, 1fr) 110px; }
     .form-grid button.primary { grid-column: 1 / -1; }
     h1 { font-size: 1.3rem; }
   }
@@ -253,10 +252,6 @@
             <input id="newName" type="text" placeholder="e.g. Coffee" autocomplete="off">
           </div>
           <div class="field">
-            <label for="newQty">Qty</label>
-            <input id="newQty" type="number" placeholder="0" value="0">
-          </div>
-          <div class="field">
             <label for="newStock">Stock</label>
             <input id="newStock" type="number" placeholder="0" value="0">
           </div>
@@ -276,7 +271,7 @@
         <div id="tableWrap" class="table-scroll">
           <table>
             <thead>
-              <tr><th>Item</th><th>Qty</th><th>Stock</th><th></th></tr>
+              <tr><th>Item</th><th>Stock</th><th></th></tr>
             </thead>
             <tbody id="tbody"></tbody>
           </table>
@@ -334,11 +329,6 @@ function render() {
     nameInput.dataset.field = 'name';
     tdName.appendChild(nameInput);
 
-    const tdQty = document.createElement('td');
-    const q = document.createElement('input');
-    q.type = 'number'; q.value = it.qty; q.dataset.id = it.id; q.dataset.field = 'qty';
-    tdQty.appendChild(q);
-
     const tdStock = document.createElement('td');
     const s = document.createElement('input');
     s.type = 'number'; s.value = it.stock; s.dataset.id = it.id; s.dataset.field = 'stock';
@@ -350,7 +340,7 @@ function render() {
     del.addEventListener('click', () => removeItem(it));
     tdAct.appendChild(del);
 
-    tr.append(tdName, tdQty, tdStock, tdAct);
+    tr.append(tdName, tdStock, tdAct);
     tb.appendChild(tr);
   }
 }
@@ -401,14 +391,13 @@ async function addItem() {
   if (!name) { msg($('addmsg'), 'Enter an item name.', 'err'); return; }
   const body = {
     name,
-    qty: Math.trunc(Number($('newQty').value) || 0),
     stock: Math.trunc(Number($('newStock').value) || 0),
   };
   try {
     const res = await fetch(API_BASE + '/items', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-    $('newName').value = ''; $('newQty').value = '0'; $('newStock').value = '0';
+    $('newName').value = ''; $('newStock').value = '0';
     items.push(data.item);
     render();
     msg($('addmsg'), 'Added: ' + name, 'ok');

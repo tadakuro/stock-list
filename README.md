@@ -1,6 +1,6 @@
 # hermes
 
-A simple shared table: **item name, qty, stock**. Anyone with the link can read it.
+A simple shared table: **item name, stock**. Anyone with the link can read it.
 Only you can edit, behind an owner password.
 
 ## How it works
@@ -95,7 +95,7 @@ node test/pages.test.js    # public table + sold-out highlight + owner password 
 ## Notes / limits
 
 - The public page is fully public by design. Do **not** put anything secret in it.
-- `qty` = sold/ordered amount, `stock` = currently on hand. Sold out = stock <= 0.
+- `stock` = currently on hand. Sold out = stock <= 0.
 - Soft deletes keep the row in D1 but hide it from the public list.
 - No authentication for readers (as requested). Editing is guarded by the password
   only on the Worker; the password is sent per request and never stored in the page.

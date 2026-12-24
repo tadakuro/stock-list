@@ -1,10 +1,10 @@
 /* stock-list API — Cloudflare Worker + D1.
  *
- * Public (no auth):  GET /api/items        -> [{id,name,qty,stock}]
+ * Public (no auth):  GET /api/items        -> [{id,name,stock}]
  * Protected (EDIT_KEY): 
  *   GET    /api/items?mine=1  (same as public, but includes deleted? no)
  *   POST   /api/items         create
- *   PATCH  /api/items/:id     update qty/stock/name
+ *   PATCH  /api/items/:id     update stock/name
  *   DELETE /api/items/:id     soft delete
  *
  * Every write requires:  Authorization: Bearer <EDIT_KEY>
@@ -79,7 +79,7 @@ async function authed(req, env) {
   return verifyKey(h.slice(7).trim(), env);
 }
 
-const ITEM_COLS = 'id,name,qty,stock,updated_at';
+const ITEM_COLS = 'id,name,stock,updated_at';
 
 export default {
   async fetch(req, env) {
@@ -110,11 +110,10 @@ export default {
         const body = await req.json().catch(() => null);
         const name = String(body?.name ?? '').trim();
         if (!name) return json({ error: 'name is required' }, 400);
-        const qty = Number.isFinite(+body?.qty) ? Math.trunc(+body.qty) : 0;
         const stock = Number.isFinite(+body?.stock) ? Math.trunc(+body.stock) : 0;
         const r = await env.DB.prepare(
-          `INSERT INTO hermes_items (name, qty, stock) VALUES (?, ?, ?) RETURNING ${ITEM_COLS}`
-        ).bind(name, qty, stock).first();
+          `INSERT INTO hermes_items (name, stock) VALUES (?, ?) RETURNING ${ITEM_COLS}`
+        ).bind(name, stock).first();
         return json({ item: r }, 201);
       }
 
@@ -126,8 +125,7 @@ export default {
         const sets = [];
         const vals = [];
         if (body.name !== undefined) { sets.push('name = ?'); vals.push(String(body.name).trim()); }
-        if (body.qty !== undefined)   { sets.push('qty = ?');   vals.push(Number.isFinite(+body.qty) ? Math.trunc(+body.qty) : 0); }
-        if (body.stock !== undefined){ sets.push('stock = ?');  vals.push(Number.isFinite(+body.stock) ? Math.trunc(+body.stock) : 0); }
+        if (body.stock !== undefined){ sets.push('stock = ?'); vals.push(Number.isFinite(+body.stock) ? Math.trunc(+body.stock) : 0); }
         if (!sets.length) return json({ error: 'nothing to update' }, 400);
         sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')");
         vals.push(Number(m[1]));

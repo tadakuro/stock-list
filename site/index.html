@@ -194,7 +194,6 @@
     border-radius: 3px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
     vertical-align: 1px;
   }
-  .qty, .stock { font-variant-numeric: tabular-nums; }
   td.stock-num { font-weight: 700; font-size: 1rem; }
   tr.soldout { background: color-mix(in srgb, var(--bad) 7%, transparent); box-shadow: inset 3px 0 0 var(--bad); }
   tr.soldout:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
@@ -297,7 +296,6 @@
           <thead>
             <tr>
               <th>Item</th>
-              <th class="num hide-sm">Qty</th>
               <th class="num">Stock</th>
               <th>Status</th>
             </tr>
@@ -362,9 +360,6 @@ function render() {
     const tdName = document.createElement('td');
     tdName.className = 'name';
     tdName.textContent = it.name;
-    const tdQty = document.createElement('td');
-    tdQty.className = 'num hide-sm qty';
-    tdQty.textContent = money(it.qty);
     const tdStock = document.createElement('td');
     tdStock.className = 'num stock-num';
     tdStock.textContent = money(it.stock);
@@ -373,7 +368,7 @@ function render() {
     pill.className = 'pill ' + st.cls;
     pill.textContent = st.text;
     tdStatus.appendChild(pill);
-    tr.append(tdName, tdQty, tdStock, tdStatus);
+    tr.append(tdName, tdStock, tdStatus);
     tb.appendChild(tr);
   }
   $('stamp').textContent = new Date().toLocaleTimeString();

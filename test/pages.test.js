@@ -105,9 +105,9 @@ const tick = () => new Promise(r => setTimeout(r, 15));
   console.log('--- index.html (public) ---');
   {
     const items = [
-      { id: 1, name: 'Coffee', qty: 2, stock: 5 },
-      { id: 2, name: 'Tea', qty: 9, stock: 0 },
-      { id: 3, name: 'Milk', qty: 0, stock: 3 },
+      { id: 1, name: 'Coffee', stock: 5 },
+      { id: 2, name: 'Tea', stock: 0 },
+      { id: 3, name: 'Milk', stock: 3 },
     ];
     const { byId } = runPage('index.html', { fetchStub: async () => ({ ok: true, status: 200, json: async () => ({ items }), text: async () => '' }) });
     await tick();
@@ -119,8 +119,8 @@ const tick = () => new Promise(r => setTimeout(r, 15));
       check('row2 Tea', rows[1].children[0].textContent === 'Tea', rows[1].children[0].textContent);
       check('row2 soldout class', rows[1].className.split(/\s+/).includes('soldout'), rows[1].className);
       check('row1 not soldout', !rows[0].className.split(/\s+/).includes('soldout'), rows[0].className);
-      check('stock 5', rows[0].children[2].textContent === '5', rows[0].children[2].textContent);
-      check('stock 0', rows[1].children[2].textContent === '0', rows[1].children[2].textContent);
+      check('stock 5', rows[0].children[1].textContent === '5', rows[0].children[1].textContent);
+      check('stock 0', rows[1].children[1].textContent === '0', rows[1].children[1].textContent);
     }
     const pills = [];
     rows.forEach(r => findAll(r, 'span').forEach(s => pills.push(s.textContent)));
@@ -140,10 +140,10 @@ const tick = () => new Promise(r => setTimeout(r, 15));
     // correct password + load 2 rows
     ({ byId } = runPage('edit.html', { fetchStub: async (url, opts) => {
       if (String(url).endsWith('/api/check')) return { ok: true, status: 200, json: async () => ({ ok: true }), text: async () => '' };
-      if (opts && opts.method === 'POST') return { ok: true, status: 201, json: async () => ({ item: { id: 3, name: 'Sugar', qty: 1, stock: 3 } }), text: async () => '' };
+      if (opts && opts.method === 'POST') return { ok: true, status: 201, json: async () => ({ item: { id: 3, name: 'Sugar', stock: 3 } }), text: async () => '' };
       return { ok: true, status: 200, json: async () => ({ items: [
-        { id: 1, name: 'Coffee', qty: 2, stock: 5 },
-        { id: 2, name: 'Tea', qty: 9, stock: 0 },
+        { id: 1, name: 'Coffee', stock: 5 },
+        { id: 2, name: 'Tea', stock: 0 },
       ] }), text: async () => '' };
     } }));
     byId['key'].value = 'right';
@@ -154,7 +154,6 @@ const tick = () => new Promise(r => setTimeout(r, 15));
 
     // add item
     byId['newName'] = byId['newName'] || makeEl('input');
-    byId['newQty'] = byId['newQty'] || makeEl('input');
     byId['newStock'] = byId['newStock'] || makeEl('input');
     byId['newName'].value = 'Sugar';
     byId['addBtn'].listeners.click.forEach(fn => fn({}));

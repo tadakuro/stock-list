@@ -12,24 +12,24 @@ const DB = {
         return {
           async first() {
             if (s.includes('INSERT INTO hermes_items')) {
-              const row = { id: seq++, name: vals[0], qty: vals[1], stock: vals[2], updated_at: 'now', deleted: 0 };
+              const row = { id: seq++, name: vals[0], stock: vals[1], updated_at: 'now', deleted: 0 };
               rows.push(row);
-              return { id: row.id, name: row.name, qty: row.qty, stock: row.stock, updated_at: row.updated_at };
+              return { id: row.id, name: row.name, stock: row.stock, updated_at: row.updated_at };
             }
             if (s.includes('UPDATE hermes_items SET') && !s.includes('deleted = 1')) {
               const id = Number(vals[vals.length - 1]);
               const r = rows.find(x => x.id === id);
               if (!r) return null;
               // columns appear in the SET clause in the same order as the binds (minus id)
-              const cols = ['name', 'qty', 'stock'].filter(c => new RegExp('\\b' + c + ' = \\?').test(s));
+              const cols = ['name', 'stock'].filter(c => new RegExp('\\b' + c + ' = \\?').test(s));
               cols.forEach((c, i) => { r[c] = vals[i]; });
-              return { id: r.id, name: r.name, qty: r.qty, stock: r.stock, updated_at: 'now' };
+              return { id: r.id, name: r.name, stock: r.stock, updated_at: 'now' };
             }
             return null;
           },
           async all() {
             if (s.includes('SELECT ') && s.includes('FROM hermes_items')) {
-              return { results: rows.filter(r => !r.deleted).map(r => ({ id: r.id, name: r.name, qty: r.qty, stock: r.stock, updated_at: r.updated_at })).sort((a, b) => a.name.localeCompare(b.name)) };
+              return { results: rows.filter(r => !r.deleted).map(r => ({ id: r.id, name: r.name, stock: r.stock, updated_at: r.updated_at })).sort((a, b) => a.name.localeCompare(b.name)) };
             }
             return { results: [] };
           },
@@ -46,7 +46,7 @@ const DB = {
       },
       async all() {
         if (s.includes('SELECT ') && s.includes('FROM hermes_items')) {
-          return { results: rows.filter(r => !r.deleted).map(r => ({ id: r.id, name: r.name, qty: r.qty, stock: r.stock, updated_at: r.updated_at })).sort((a, b) => a.name.localeCompare(b.name)) };
+          return { results: rows.filter(r => !r.deleted).map(r => ({ id: r.id, name: r.name, stock: r.stock, updated_at: r.updated_at })).sort((a, b) => a.name.localeCompare(b.name)) };
         }
         return { results: [] };
       },
@@ -93,16 +93,16 @@ const check = (n, c, x) => { results.push(!c); console.log((c ? 'PASS' : 'FAIL')
   let r = await req('GET', '/api/items');
   check('public read returns 200 with empty list', r.status === 200 && r.data.items.length === 0, r.status);
 
-  r = await req('POST', '/api/items', { name: 'Tea', qty: 1, stock: 10 });
+  r = await req('POST', '/api/items', { name: 'Tea', stock: 10 });
   check('write without key rejected (401)', r.status === 401, r.status);
 
-  r = await req('POST', '/api/items', { name: 'Tea', qty: 1, stock: 10 }, 'wrong');
+  r = await req('POST', '/api/items', { name: 'Tea', stock: 10 }, 'wrong');
   check('write with wrong key rejected (401)', r.status === 401, r.status);
 
-  r = await req('POST', '/api/items', { name: 'Tea', qty: 1, stock: 10 }, 's3cret-pass');
+  r = await req('POST', '/api/items', { name: 'Tea', stock: 10 }, 's3cret-pass');
   check('create with key works (201)', r.status === 201 && r.data.item && r.data.item.name === 'Tea', r.status);
 
-  r = await req('POST', '/api/items', { name: 'Coffee', qty: 0, stock: 0 }, 's3cret-pass');
+  r = await req('POST', '/api/items', { name: 'Coffee', stock: 0 }, 's3cret-pass');
   check('create second item (201)', r.status === 201 && r.data.item.stock === 0, r.status);
 
   r = await req('GET', '/api/items');
@@ -131,17 +131,17 @@ const check = (n, c, x) => { results.push(!c); console.log((c ? 'PASS' : 'FAIL')
   r = await req('GET', '/api/check', null, 'bad');
   check('/check rejects bad key (401)', r.status === 401, r.status);
 
-  r = await req('POST', '/api/items', { name: '   ', qty: 0, stock: 0 }, 's3cret-pass');
+  r = await req('POST', '/api/items', { name: '   ', stock: 0 }, 's3cret-pass');
   check('create with blank name rejected (400)', r.status === 400, r.status);
 
   r = await req('POST', '/api/items', { name: 'Milk' }, 's3cret-pass');
-  check('create defaults qty/stock to 0', r.status === 201 && r.data.item.qty === 0 && r.data.item.stock === 0, r.data.item && [r.data.item.qty, r.data.item.stock]);
+  check('create defaults stock to 0', r.status === 201 && r.data.item.stock === 0, r.data.item && r.data.item.stock);
 
   const savedKey = env.EDIT_KEY;
   env.EDIT_KEY = '';
   r = await req('GET', '/api/check', null, 's3cret-pass');
   check('/check reports 503 when owner secret is missing', r.status === 503, r.status);
-  r = await req('POST', '/api/items', { name: 'Nope', qty: 0, stock: 0 }, 's3cret-pass');
+  r = await req('POST', '/api/items', { name: 'Nope', stock: 0 }, 's3cret-pass');
   check('write rejected when owner secret is missing (503)', r.status === 503, r.status);
   env.EDIT_KEY = 's3cret-pass\n';
   r = await req('GET', '/api/check', null, 's3cret-pass');
@@ -156,7 +156,7 @@ const check = (n, c, x) => { results.push(!c); console.log((c ? 'PASS' : 'FAIL')
   check('hashed owner password accepted', r.status === 200, r.status);
   r = await req('GET', '/api/check', null, 'wrong');
   check('wrong password rejected with hash config (401)', r.status === 401, r.status);
-  r = await req('POST', '/api/items', { name: 'Hashed', qty: 0, stock: 1 }, 'stl885452');
+  r = await req('POST', '/api/items', { name: 'Hashed', stock: 1 }, 'stl885452');
   check('write works with hashed password (201)', r.status === 201, r.status);
   delete env.EDIT_KEY_SALT;
   delete env.EDIT_KEY_HASH;
