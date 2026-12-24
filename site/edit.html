@@ -77,7 +77,7 @@
 
 <script src="config.js"></script>
 <script>
-const API_BASE = (window.STOCK_API || '') + '/api';
+const API_BASE = (window.STOCK_API || '').replace(/\/api\/?$/, '') + '/api';
 const KEY_STORE = 'stock_list_edit_key';
 
 const $ = (id) => document.getElementById(id);
@@ -215,11 +215,17 @@ async function unlock() {
   // Fail fast on a wrong password with an authenticated probe.
   try {
     const res = await fetch(API_BASE + '/check', { headers: authHeaders() });
-    if (!res.ok) throw new Error('wrong password');
+    if (res.status === 401) {
+      key = '';
+      sessionStorage.removeItem(KEY_STORE);
+      msg($('lockmsg'), 'Wrong password.', 'err');
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     key = '';
     sessionStorage.removeItem(KEY_STORE);
-    msg($('lockmsg'), 'Wrong password.', 'err');
+    msg($('lockmsg'), 'Cannot reach the server: ' + err.message, 'err');
     return;
   }
   $('lock').classList.add('hidden');

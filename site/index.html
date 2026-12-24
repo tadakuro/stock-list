@@ -166,7 +166,7 @@
 
 <script src="config.js"></script>
 <script>
-const API = (window.STOCK_API || '') + '/api/items';
+const API = (window.STOCK_API || '').replace(/\/api\/?$/, '') + '/api/items';
 const state = { items: [], q: '' };
 
 const $ = (id) => document.getElementById(id);
@@ -212,13 +212,6 @@ function render() {
     tb.appendChild(tr);
   }
   $('stamp').textContent = new Date().toLocaleTimeString();
-}
-
-function showError(msg) {
-  $('err').textContent = msg;
-  $('err').classList.remove('hidden');
-  $('status').classList.add('hidden');
-  $('wrap').hidden = true;
 }
 
 function showError(msg) {

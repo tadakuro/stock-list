@@ -42,11 +42,11 @@ Only you can edit, behind an owner password.
    Note the Worker URL, e.g. `https://hermes.<your-subdomain>.workers.dev`.
 
 5. Put that URL into the pages. Edit the two HTML files and set:
-   - in `site/index.html`: `const API = 'https://<worker-url>/api/items';`
-   - in `site/edit.html`: `const API_BASE = 'https://<worker-url>/api';`
+   - in `site/index.html`: `const API = 'https://<worker-origin>/api/items';`
+   - in `site/edit.html`: `const API_BASE = 'https://<worker-origin>/api';`
 
-   Easiest: open each file and replace the fallback values (`window.__STOCK_API__` /
-   `window.__STOCK_API_BASE__`) via a `config.js`, or just edit the two constants.
+   Easiest: set `window.STOCK_API` in `site/config.js` to the Worker origin
+   (e.g. `https://hermes.<subdomain>.workers.dev` — with or without a trailing `/api`).
 
 6. Push to `main`. GitHub Actions deploys the Worker (needs `CF_API_TOKEN` and
    `CF_ACCOUNT_ID` repo secrets) and the static site to Pages.
@@ -75,7 +75,7 @@ To deploy for the first time:
 2. Add the two secrets above in repo *Settings → Secrets and variables → Actions*.
 3. Actions → Deploy → **Run workflow** → check `apply_schema` → Run.
 4. After the Worker deploys, copy its URL and set `site/config.js`:
-   `window.STOCK_API = "https://hermes.<subdomain>.workers.dev/api";`
+   `window.STOCK_API = "https://hermes.<subdomain>.workers.dev";`
    then push (that also deploys the pages).
 5. The owner password is set as a Worker secret, not in Actions: `wrangler secret put
    EDIT_KEY` once locally, OR set it via `wrangler secret put` in the dashboard's
