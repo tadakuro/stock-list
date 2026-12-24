@@ -3,148 +3,296 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stock / Sold out</title>
+<meta name="theme-color" content="#2563eb">
+<title>Stock List · Live Inventory</title>
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #f6f7f9;
+    --bg: #f4f6fb;
+    --bg-glow: #dbe7ff;
     --card: #ffffff;
-    --card-2: #fbfbfc;
-    --text: #14161a;
-    --muted: #6b7280;
-    --line: #e5e7eb;
+    --card-2: #f8fafc;
+    --text: #0f172a;
+    --muted: #64748b;
+    --line: #e6eaf2;
     --accent: #2563eb;
-    --ok: #0f9d58;
-    --ok-bg: #e7f6ec;
-    --bad: #d92d33;
-    --bad-bg: #fdecee;
-    --warn: #b54708;
-    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+    --accent-2: #7c3aed;
+    --accent-soft: #eef3ff;
+    --ok: #059669;
+    --ok-bg: #e7f8f0;
+    --bad: #dc2626;
+    --bad-bg: #feecec;
+    --warn: #b45309;
+    --warn-bg: #fef3e2;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 12px 32px rgba(15,23,42,.07);
+    --shadow-sm: 0 1px 2px rgba(15,23,42,.05);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0d1117;
-      --card: #161b22;
-      --card-2: #1b2230;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --line: #262d36;
-      --accent: #4c8dff;
-      --ok: #3fb950;
-      --ok-bg: #10291a;
-      --bad: #ff7b72;
-      --bad-bg: #2a1518;
-      --warn: #e3b341;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+      --bg: #0b1020;
+      --bg-glow: #1b2a5c;
+      --card: #141b2d;
+      --card-2: #192236;
+      --text: #e8eefb;
+      --muted: #94a3b8;
+      --line: #253149;
+      --accent: #5b8cff;
+      --accent-2: #a78bfa;
+      --accent-soft: #1b2a52;
+      --ok: #34d399;
+      --ok-bg: #102c24;
+      --bad: #f87171;
+      --bad-bg: #33181c;
+      --warn: #fbbf24;
+      --warn-bg: #33270f;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px rgba(0,0,0,.45);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.35);
     }
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  html, body { min-height: 100%; }
   body {
     margin: 0;
-    font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     color: var(--text);
     background:
-      radial-gradient(1200px 600px at 50% -200px, var(--accent)14, transparent 70%),
+      radial-gradient(900px 480px at 15% -8%, var(--bg-glow), transparent 65%),
+      radial-gradient(700px 420px at 95% 0%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 60%),
       var(--bg);
-    min-height: 100%;
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 64px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 36px 18px 72px; }
 
-  header.page { margin: 4px 0 20px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -.01em; }
-  .sub { margin: 0; color: var(--muted); font-size: .92rem; }
+  header.page {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin: 0 0 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .logo {
+    width: 46px; height: 46px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 14px; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 38%, transparent);
+  }
+  .logo svg { width: 24px; height: 24px; }
+  h1 { font-size: 1.45rem; line-height: 1.2; margin: 0 0 3px; letter-spacing: -.02em; font-weight: 700; }
+  .sub { margin: 0; color: var(--muted); font-size: .9rem; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 13px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm); color: var(--muted);
+    font-size: .8rem; font-weight: 600; white-space: nowrap;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 45%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 15px 16px; box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 2px;
+    position: relative; overflow: hidden;
+  }
+  .stat::after {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+    background: var(--stat-color, var(--accent)); opacity: .85;
+  }
+  .stat .label {
+    font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .stat .value { font-size: 1.65rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat.total { --stat-color: var(--accent); }
+  .stat.in { --stat-color: var(--ok); }
+  .stat.low { --stat-color: var(--warn); }
+  .stat.out { --stat-color: var(--bad); }
+  .stat.in .value { color: var(--ok); }
+  .stat.low .value { color: var(--warn); }
+  .stat.out .value { color: var(--bad); }
 
   .card {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 20px;
     box-shadow: var(--shadow);
     overflow: hidden;
   }
-  .card + .card { margin-top: 16px; }
 
   .bar {
     display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
     padding: 14px 16px; border-bottom: 1px solid var(--line);
-    background: var(--card-2);
+    background: linear-gradient(180deg, var(--card-2), color-mix(in srgb, var(--card) 70%, var(--card-2)));
   }
-  .bar input, .bar button {
-    font: inherit; font-size: .95rem;
-    padding: 9px 12px; border-radius: 10px;
+  .search { position: relative; flex: 1 1 220px; min-width: 0; }
+  .search svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 17px; height: 17px; color: var(--muted); pointer-events: none;
+  }
+  .bar input {
+    width: 100%; font: inherit; font-size: .93rem;
+    padding: 10px 12px 10px 38px; border-radius: 11px;
     border: 1px solid var(--line); background: var(--card); color: var(--text);
+    transition: border-color .15s, box-shadow .15s;
   }
-  .bar input { flex: 1 1 200px; min-width: 0; }
-  .bar input:focus, .bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .bar button { cursor: pointer; font-weight: 600; }
-  .bar button:hover { border-color: var(--accent); }
+  .bar input::placeholder { color: var(--muted); }
+  .bar input:focus, .bar button:focus-visible, .editlink:focus-visible {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .bar button {
+    display: inline-flex; align-items: center; gap: 7px;
+    font: inherit; font-size: .9rem; font-weight: 600;
+    padding: 10px 13px; border-radius: 11px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .bar button svg { width: 16px; height: 16px; }
+  .bar button:hover { border-color: var(--accent); color: var(--accent); }
+  .bar button:active { transform: scale(.97); }
   .editlink {
-    text-decoration: none; font-weight: 600; font-size: .95rem;
-    color: var(--accent); padding: 9px 12px; border-radius: 10px;
-    border: 1px solid transparent;
+    display: inline-flex; align-items: center; gap: 7px;
+    text-decoration: none; font-weight: 600; font-size: .9rem;
+    color: #fff; padding: 10px 14px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
+    transition: filter .15s, transform .1s;
   }
-  .editlink:hover { background: var(--accent)12; border-color: var(--accent)33; }
+  .editlink svg { width: 15px; height: 15px; }
+  .editlink:hover { filter: brightness(1.07); }
+  .editlink:active { transform: scale(.97); }
 
-  .liverow { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: .82rem; color: var(--muted); border-bottom: 1px solid var(--line); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); animation: pulse 2s infinite; }
-  @keyframes pulse { 0%{box-shadow:0 0 0 0 var(--ok)55} 70%{box-shadow:0 0 0 8px transparent} 100%{box-shadow:0 0 0 0 transparent} }
-
+  .table-scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   thead th {
-    text-align: left; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em;
+    text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em;
     color: var(--muted); font-weight: 700; padding: 12px 16px; background: var(--card-2);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--line); white-space: nowrap;
   }
-  tbody td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  tbody td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   tbody tr:last-child td { border-bottom: 0; }
-  tbody tr:hover { background: var(--accent)06; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .name { font-weight: 600; }
+  .name::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px;
+    border-radius: 3px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    vertical-align: 1px;
+  }
   .qty, .stock { font-variant-numeric: tabular-nums; }
-  tr.soldout { background: var(--bad-bg); }
+  td.stock-num { font-weight: 700; font-size: 1rem; }
+  tr.soldout { background: color-mix(in srgb, var(--bad) 7%, transparent); box-shadow: inset 3px 0 0 var(--bad); }
+  tr.soldout:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
   tr.soldout .name { color: var(--bad); font-weight: 700; }
+  tr.soldout .name::before { background: var(--bad); }
+  tr.soldout td.stock-num { color: var(--bad); }
 
   .pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 10px; border-radius: 999px;
-    font-size: .76rem; font-weight: 700; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 999px;
+    font-size: .75rem; font-weight: 700; white-space: nowrap;
   }
-  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .pill.zero { color: var(--bad); background: var(--bad-bg); }
-  .pill.low { color: var(--warn); background: var(--warn)22; }
+  .pill.low { color: var(--warn); background: var(--warn-bg); }
   .pill.ok { color: var(--ok); background: var(--ok-bg); }
 
-  .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
-  .err { margin: 16px; padding: 14px 16px; border-radius: 12px; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad)33; }
-  .skeleton { padding: 16px; }
-  .skeleton div { height: 14px; border-radius: 6px; background: var(--line); margin: 10px 0; }
-  footer { margin-top: 20px; text-align: center; font-size: .8rem; color: var(--muted); }
+  .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+  .empty svg { width: 42px; height: 42px; opacity: .45; display: block; margin: 0 auto 10px; }
+  .err {
+    margin: 16px; padding: 14px 16px; border-radius: 12px;
+    color: var(--bad); background: var(--bad-bg);
+    border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent);
+    font-size: .92rem;
+  }
+  .skeleton { padding: 18px 16px; }
+  .skeleton div {
+    height: 16px; border-radius: 8px; margin: 14px 0;
+    background: linear-gradient(90deg, var(--line) 25%, var(--card-2) 37%, var(--line) 63%);
+    background-size: 400% 100%; animation: shimmer 1.4s ease infinite;
+  }
+  .skeleton div:nth-child(1) { width: 42%; }
+  .skeleton div:nth-child(2) { width: 68%; }
+  .skeleton div:nth-child(3) { width: 54%; }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+  footer {
+    margin-top: 22px; text-align: center; font-size: .8rem; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  }
+  footer .sep { opacity: .45; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 24px 14px 56px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h1 { font-size: 1.3rem; }
+  }
   @media (max-width: 480px) {
     .bar { padding: 12px; }
-    thead th, tbody td { padding: 10px 12px; }
+    thead th, tbody td { padding: 11px 12px; }
     .hide-sm { display: none; }
+    .live-badge { padding: 7px 11px; }
   }
 </style>
 </head>
 <body>
   <div class="wrap">
     <header class="page">
-      <h1>Stock / Sold out</h1>
-      <p class="sub">Live item table. Sold-out rows are highlighted. Read-only.</p>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8V21H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Stock List</h1>
+          <p class="sub">Live item table · sold-out rows are highlighted</p>
+        </div>
+      </div>
+      <span class="live-badge"><span class="dot" aria-hidden="true"></span><span id="statusText">Live</span> · <span id="stamp">—</span></span>
     </header>
 
+    <section class="stats" aria-label="Stock summary">
+      <div class="stat total"><span class="label">Items</span><span class="value" id="totalCount">0</span></div>
+      <div class="stat in"><span class="label">In stock</span><span class="value" id="inCount">0</span></div>
+      <div class="stat low"><span class="label">Low stock</span><span class="value" id="lowCount">0</span></div>
+      <div class="stat out"><span class="label">Sold out</span><span class="value" id="outCount">0</span></div>
+    </section>
+
     <div class="card">
-      <div class="liverow"><span class="dot" aria-hidden="true"></span> <span id="statusText">Live</span> · last updated <span id="stamp">—</span></div>
       <div class="bar">
-        <input id="q" type="search" placeholder="Filter items…" autocomplete="off" aria-label="Filter items">
-        <button id="refresh" type="button">Refresh</button>
-        <a class="editlink" href="edit.html">Edit (owner)</a>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search items…" autocomplete="off" aria-label="Filter items">
+        </div>
+        <button id="refresh" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          Refresh
+        </button>
+        <a class="editlink" href="edit.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Edit
+        </a>
       </div>
       <div id="status" class="skeleton" aria-live="polite">
         <div></div><div></div><div></div>
       </div>
-      <div id="wrap" hidden>
+      <div id="wrap" class="table-scroll" hidden>
         <table>
           <thead>
             <tr>
@@ -156,12 +304,14 @@
           </thead>
           <tbody id="tbody"></tbody>
         </table>
-        <div id="empty" class="empty hidden">No items yet.</div>
+        <div id="empty" class="empty hidden"></div>
       </div>
       <div id="err" class="err hidden"></div>
     </div>
 
-    <footer>Data from the stock server · auto-refreshes every minute</footer>
+    <footer>
+      <span>Data from the stock server</span><span class="sep">•</span><span>Auto-refreshes every minute</span>
+    </footer>
   </div>
 
 <script src="config.js"></script>
@@ -179,9 +329,24 @@ function statusFor(stock) {
   return { cls: 'ok', text: 'In stock' };
 }
 
+function updateStats() {
+  let inStock = 0, low = 0, out = 0;
+  for (const it of state.items) {
+    const s = Number(it.stock);
+    if (s <= 0) out++;
+    else if (s <= 5) low++;
+    else inStock++;
+  }
+  $('totalCount').textContent = state.items.length;
+  $('inCount').textContent = inStock;
+  $('lowCount').textContent = low;
+  $('outCount').textContent = out;
+}
+
 function render() {
   const q = state.q.trim().toLowerCase();
   const rows = state.items.filter(it => !q || it.name.toLowerCase().includes(q));
+  updateStats();
   const tb = $('tbody');
   tb.innerHTML = '';
   if (!rows.length) {
@@ -198,10 +363,10 @@ function render() {
     tdName.className = 'name';
     tdName.textContent = it.name;
     const tdQty = document.createElement('td');
-    tdQty.className = 'num hide-sm';
+    tdQty.className = 'num hide-sm qty';
     tdQty.textContent = money(it.qty);
     const tdStock = document.createElement('td');
-    tdStock.className = 'num';
+    tdStock.className = 'num stock-num';
     tdStock.textContent = money(it.stock);
     const tdStatus = document.createElement('td');
     const pill = document.createElement('span');
