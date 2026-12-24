@@ -2,6 +2,11 @@ name = "hermes"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
+[vars]
+EDIT_KEY_SALT = "Mn237KObpCuJsgiNYffmCw=="
+EDIT_KEY_HASH = "2jMF8oDNAk7sp+8Ofsyx/ZKZsmGTG5ZxMk5eC7rN5ds="
+EDIT_KEY_ITERATIONS = "2000"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "hermes"

@@ -34,6 +34,9 @@ Only you can edit, behind an owner password.
    ```bash
    wrangler secret put EDIT_KEY
    ```
+   Alternatively, set `EDIT_KEY_SALT`, `EDIT_KEY_HASH`, and `EDIT_KEY_ITERATIONS`
+   in `wrangler.toml` `[vars]` to a salted PBKDF2-SHA256 hash of the password
+   (the Worker checks this when `EDIT_KEY` is not set).
 
 4. Deploy the Worker:
    ```bash

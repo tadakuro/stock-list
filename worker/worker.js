@@ -9,6 +9,8 @@
  *
  * Every write requires:  Authorization: Bearer <EDIT_KEY>
  * Set EDIT_KEY with: wrangler secret put EDIT_KEY
+ * Or set EDIT_KEY_SALT + EDIT_KEY_HASH (+ EDIT_KEY_ITERATIONS, optional) as
+ * plain vars holding a salted PBKDF2-SHA256 hash of the owner password.
  */
 const ORIGIN = '*'; // static page may be on any github.io host / custom domain
 
@@ -36,12 +38,45 @@ function ownerKey(env) {
   return typeof env.EDIT_KEY === 'string' ? env.EDIT_KEY.trim() : '';
 }
 
-function authed(req, env) {
+function hashConfig(env) {
+  const hash = typeof env.EDIT_KEY_HASH === 'string' ? env.EDIT_KEY_HASH.trim() : '';
+  const salt = typeof env.EDIT_KEY_SALT === 'string' ? env.EDIT_KEY_SALT.trim() : '';
+  const iterations = Math.max(1, parseInt(env.EDIT_KEY_ITERATIONS, 10) || 2000);
+  return hash && salt ? { hash, salt, iterations } : null;
+}
+
+function authConfigured(env) {
+  return Boolean(ownerKey(env) || hashConfig(env));
+}
+
+const enc = new TextEncoder();
+const toB64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function hashToken(token, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(token), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: fromB64(salt), iterations, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return toB64(bits);
+}
+
+async function verifyKey(token, env) {
   const expected = ownerKey(env);
-  if (!expected) return false;
+  if (expected) return safeEqual(token, expected);
+  const cfg = hashConfig(env);
+  if (!cfg) return false;
+  const got = await hashToken(token, cfg.salt, cfg.iterations);
+  return safeEqual(got, cfg.hash);
+}
+
+async function authed(req, env) {
+  if (!authConfigured(env)) return false;
   const h = req.headers.get('Authorization') || '';
   if (!h.startsWith('Bearer ')) return false;
-  return safeEqual(h.slice(7).trim(), expected);
+  return verifyKey(h.slice(7).trim(), env);
 }
 
 const ITEM_COLS = 'id,name,qty,stock,updated_at';
@@ -53,8 +88,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/api/health') return json({ ok: true });
     if (url.pathname === '/api/check') {
-      if (!ownerKey(env)) return json({ error: 'owner password not set on server' }, 503);
-      return authed(req, env) ? json({ ok: true }) : json({ error: 'unauthorized' }, 401);
+      if (!authConfigured(env)) return json({ error: 'owner password not set on server' }, 503);
+      return (await authed(req, env)) ? json({ ok: true }) : json({ error: 'unauthorized' }, 401);
     }
 
     try {
@@ -67,8 +102,8 @@ export default {
       }
 
       // ---- everything below requires EDIT_KEY ----
-      if (!ownerKey(env)) return json({ error: 'owner password not set on server' }, 503);
-      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401);
+      if (!authConfigured(env)) return json({ error: 'owner password not set on server' }, 503);
+      if (!(await authed(req, env))) return json({ error: 'unauthorized' }, 401);
 
       // ---- create ----
       if (req.method === 'POST' && url.pathname === '/api/items') {

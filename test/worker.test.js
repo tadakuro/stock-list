@@ -148,6 +148,20 @@ const check = (n, c, x) => { results.push(!c); console.log((c ? 'PASS' : 'FAIL')
   check('trailing newline in secret tolerated', r.status === 200, r.status);
   env.EDIT_KEY = savedKey;
 
+  env.EDIT_KEY = '';
+  env.EDIT_KEY_SALT = 'Mn237KObpCuJsgiNYffmCw==';
+  env.EDIT_KEY_HASH = '2jMF8oDNAk7sp+8Ofsyx/ZKZsmGTG5ZxMk5eC7rN5ds=';
+  env.EDIT_KEY_ITERATIONS = '2000';
+  r = await req('GET', '/api/check', null, 'stl885452');
+  check('hashed owner password accepted', r.status === 200, r.status);
+  r = await req('GET', '/api/check', null, 'wrong');
+  check('wrong password rejected with hash config (401)', r.status === 401, r.status);
+  r = await req('POST', '/api/items', { name: 'Hashed', qty: 0, stock: 1 }, 'stl885452');
+  check('write works with hashed password (201)', r.status === 201, r.status);
+  delete env.EDIT_KEY_SALT;
+  delete env.EDIT_KEY_HASH;
+  delete env.EDIT_KEY_ITERATIONS;
+
   const fails = results.filter(Boolean).length;
   console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' FAILED'));
   process.exit(fails ? 1 : 0);
