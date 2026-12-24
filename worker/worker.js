@@ -32,10 +32,16 @@ function safeEqual(a, b) {
   return d === 0;
 }
 
+function ownerKey(env) {
+  return typeof env.EDIT_KEY === 'string' ? env.EDIT_KEY.trim() : '';
+}
+
 function authed(req, env) {
+  const expected = ownerKey(env);
+  if (!expected) return false;
   const h = req.headers.get('Authorization') || '';
   if (!h.startsWith('Bearer ')) return false;
-  return safeEqual(h.slice(7), env.EDIT_KEY || '');
+  return safeEqual(h.slice(7).trim(), expected);
 }
 
 const ITEM_COLS = 'id,name,qty,stock,updated_at';
@@ -46,7 +52,10 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/api/health') return json({ ok: true });
-    if (url.pathname === '/api/check') return authed(req, env) ? json({ ok: true }) : json({ error: 'unauthorized' }, 401);
+    if (url.pathname === '/api/check') {
+      if (!ownerKey(env)) return json({ error: 'owner password not set on server' }, 503);
+      return authed(req, env) ? json({ ok: true }) : json({ error: 'unauthorized' }, 401);
+    }
 
     try {
       // ---- public read ----
@@ -58,6 +67,7 @@ export default {
       }
 
       // ---- everything below requires EDIT_KEY ----
+      if (!ownerKey(env)) return json({ error: 'owner password not set on server' }, 503);
       if (!authed(req, env)) return json({ error: 'unauthorized' }, 401);
 
       // ---- create ----

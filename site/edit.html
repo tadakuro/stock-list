@@ -221,6 +221,10 @@ async function unlock() {
       msg($('lockmsg'), 'Wrong password.', 'err');
       return;
     }
+    if (res.status === 503) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'owner password not set on server');
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     key = '';

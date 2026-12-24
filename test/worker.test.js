@@ -137,6 +137,17 @@ const check = (n, c, x) => { results.push(!c); console.log((c ? 'PASS' : 'FAIL')
   r = await req('POST', '/api/items', { name: 'Milk' }, 's3cret-pass');
   check('create defaults qty/stock to 0', r.status === 201 && r.data.item.qty === 0 && r.data.item.stock === 0, r.data.item && [r.data.item.qty, r.data.item.stock]);
 
+  const savedKey = env.EDIT_KEY;
+  env.EDIT_KEY = '';
+  r = await req('GET', '/api/check', null, 's3cret-pass');
+  check('/check reports 503 when owner secret is missing', r.status === 503, r.status);
+  r = await req('POST', '/api/items', { name: 'Nope', qty: 0, stock: 0 }, 's3cret-pass');
+  check('write rejected when owner secret is missing (503)', r.status === 503, r.status);
+  env.EDIT_KEY = 's3cret-pass\n';
+  r = await req('GET', '/api/check', null, 's3cret-pass');
+  check('trailing newline in secret tolerated', r.status === 200, r.status);
+  env.EDIT_KEY = savedKey;
+
   const fails = results.filter(Boolean).length;
   console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' FAILED'));
   process.exit(fails ? 1 : 0);
