@@ -179,7 +179,10 @@
   tbody tr { transition: background .12s; }
   tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
   tbody input[type=text] { font-weight: 600; }
-  tbody td:nth-child(2) input { width: 100px; }
+  tbody td:nth-child(3) input { width: 100px; }
+  th.num, td.num { text-align: right; }
+  .sold-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+  td.stock-col input { font-weight: 700; }
 
   .msg {
     padding: 11px 13px; border-radius: 11px; margin: 12px 0 0; display: none;
@@ -271,7 +274,7 @@
         <div id="tableWrap" class="table-scroll">
           <table>
             <thead>
-              <tr><th>Item</th><th>Stock</th><th></th></tr>
+              <tr><th>Item</th><th class="num">Sold</th><th class="num">Stock</th><th></th></tr>
             </thead>
             <tbody id="tbody"></tbody>
           </table>
@@ -329,7 +332,12 @@ function render() {
     nameInput.dataset.field = 'name';
     tdName.appendChild(nameInput);
 
+    const tdSold = document.createElement('td');
+    tdSold.className = 'num sold-num';
+    tdSold.textContent = money(it.sold || 0);
+
     const tdStock = document.createElement('td');
+    tdStock.className = 'num stock-col';
     const s = document.createElement('input');
     s.type = 'number'; s.value = it.stock; s.dataset.id = it.id; s.dataset.field = 'stock';
     tdStock.appendChild(s);
@@ -340,7 +348,7 @@ function render() {
     del.addEventListener('click', () => removeItem(it));
     tdAct.appendChild(del);
 
-    tr.append(tdName, tdStock, tdAct);
+    tr.append(tdName, tdSold, tdStock, tdAct);
     tb.appendChild(tr);
   }
 }

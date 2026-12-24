@@ -81,6 +81,39 @@ async function authed(req, env) {
 
 const ITEM_COLS = 'id,name,stock,updated_at';
 
+// Products live in the shared sales-notes tables (same D1 database).
+// Seed any catalog product that is not yet tracked in hermes_items.
+async function syncCatalogProducts(env) {
+  try {
+    await env.DB.prepare(
+      `INSERT INTO hermes_items (name, stock)
+       SELECT TRIM(p.name), 0 FROM products p
+       WHERE p.deleted = 0 AND TRIM(p.name) <> ''
+         AND NOT EXISTS (
+           SELECT 1 FROM hermes_items h
+           WHERE LOWER(TRIM(h.name)) = LOWER(TRIM(p.name))
+         )`
+    ).run();
+  } catch (e) {
+    // sales-notes schema not present — keep the standalone stock list working.
+  }
+}
+
+// Total sold per item name from sales-notes entries (soft-deleted rows excluded).
+async function soldTotals(env) {
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT LOWER(TRIM(item)) AS k, SUM(qty) AS sold
+       FROM entries WHERE deleted = 0 GROUP BY k`
+    ).all();
+    const map = {};
+    for (const r of results || []) map[r.k] = Number(r.sold) || 0;
+    return map;
+  } catch (e) {
+    return {};
+  }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -95,10 +128,16 @@ export default {
     try {
       // ---- public read ----
       if (req.method === 'GET' && url.pathname === '/api/items') {
+        await syncCatalogProducts(env);
         const { results } = await env.DB.prepare(
           `SELECT ${ITEM_COLS} FROM hermes_items WHERE deleted = 0 ORDER BY name COLLATE NOCASE LIMIT 500`
         ).all();
-        return json({ items: results });
+        const sold = await soldTotals(env);
+        const items = (results || []).map((r) => ({
+          ...r,
+          sold: sold[String(r.name || '').trim().toLowerCase()] || 0,
+        }));
+        return json({ items });
       }
 
       // ---- everything below requires EDIT_KEY ----
