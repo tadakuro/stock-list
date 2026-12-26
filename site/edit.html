@@ -155,6 +155,20 @@
     padding: 2px 8px; border-radius: 999px; font-size: .76rem; font-weight: 700;
     color: var(--accent); background: var(--accent-soft);
   }
+  .search-wrap {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+    padding: 4px 10px; min-width: 170px;
+  }
+  .search-wrap svg { width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+  .search-wrap input { border: none; background: transparent; font: inherit; font-size: .9rem; color: var(--text); width: 100%; min-width: 0; padding: 6px 0; }
+  .search-wrap input:focus { outline: none; }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-wrap button.ghost {
+    background: transparent; border: none; color: var(--muted); font-size: 1rem; line-height: 1; padding: 2px; cursor: pointer;
+  }
+  .search-wrap button.ghost:hover { color: var(--bad); background: var(--bad-bg); border-radius: 6px; }
+  .head-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
   .form-grid {
     display: grid; gap: 12px; padding: 18px;
@@ -268,8 +282,15 @@
 
       <div class="card">
         <div class="section-head">
-          <h2>Items</h2>
-          <span class="count-badge" id="itemCount">0</span>
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="itemSearch" type="search" placeholder="Search items…" autocomplete="off">
+            <button id="clearSearch" type="button" class="ghost" title="Clear search">✕</button>
+          </div>
+          <div class="head-right">
+            <h2>Items</h2>
+            <span class="count-badge" id="itemCount">0</span>
+          </div>
         </div>
         <div id="tableWrap" class="table-scroll">
           <table>
@@ -302,6 +323,7 @@ const KEY_STORE = 'stock_list_edit_key';
 const $ = (id) => document.getElementById(id);
 let key = sessionStorage.getItem(KEY_STORE) || '';
 let items = [];
+let searchTerm = '';
 
 const money = (n) => Number(n || 0).toLocaleString();
 
@@ -318,10 +340,16 @@ function authHeaders() {
 function render() {
   const tb = $('tbody');
   tb.innerHTML = '';
-  $('itemCount').textContent = items.length;
-  if (!items.length) { $('empty').classList.remove('hidden'); return; }
+  const q = searchTerm.trim().toLowerCase();
+  const filtered = items.filter(it => !q || String(it.name).toLowerCase().includes(q));
+  $('itemCount').textContent = filtered.length;
+  if (!filtered.length) {
+    $('empty').classList.remove('hidden');
+    $('empty').textContent = items.length ? 'No items match your search.' : 'No items yet. Add your first item above.';
+    return;
+  }
   $('empty').classList.add('hidden');
-  for (const it of items) {
+  for (const it of filtered) {
     const tr = document.createElement('tr');
     if (Number(it.stock) <= 0) tr.style.background = 'color-mix(in srgb, var(--bad) 7%, transparent)';
 
@@ -460,6 +488,8 @@ $('unlock').addEventListener('click', unlock);
 $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(); });
 $('addBtn').addEventListener('click', addItem);
 $('refresh').addEventListener('click', load);
+$('itemSearch').addEventListener('input', (e) => { searchTerm = e.target.value; render(); });
+$('clearSearch').addEventListener('click', () => { $('itemSearch').value = ''; searchTerm = ''; render(); });
 
 // If we already have a key in this tab, go straight in.
 if (key) { $('lock').classList.add('hidden'); $('app').classList.remove('hidden'); load(); }
