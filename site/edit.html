@@ -438,6 +438,8 @@ async function addItem() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     $('newName').value = ''; $('newStock').value = '0';
+    searchTerm = '';
+    $('itemSearch').value = '';
     items.push(data.item);
     render();
     msg($('addmsg'), 'Added: ' + name, 'ok');
