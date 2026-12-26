@@ -158,16 +158,16 @@
   .search-wrap {
     display: flex; align-items: center; gap: 8px;
     border: 1px solid var(--line); border-radius: 10px; background: var(--card);
-    padding: 4px 10px; min-width: 170px;
+    padding: 4px 10px; flex: 1 1 auto; min-width: 0;
   }
   .search-wrap svg { width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
-  .search-wrap input { border: none; background: transparent; font: inherit; font-size: .9rem; color: var(--text); width: 100%; min-width: 0; padding: 6px 0; }
+  .search-wrap input { border: none; background: transparent; font: inherit; font-size: .9rem; color: var(--text); width: 100%; min-width: 0; padding: 8px 0; }
   .search-wrap input:focus { outline: none; }
   .search-wrap input::placeholder { color: var(--muted); }
   .search-wrap button.ghost {
-    background: transparent; border: none; color: var(--muted); font-size: 1rem; line-height: 1; padding: 2px; cursor: pointer;
+    background: transparent; border: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 6px 8px; cursor: pointer; border-radius: 6px;
   }
-  .search-wrap button.ghost:hover { color: var(--bad); background: var(--bad-bg); border-radius: 6px; }
+  .search-wrap button.ghost:hover { color: var(--bad); background: var(--bad-bg); }
   .head-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
   .form-grid {
@@ -225,6 +225,9 @@
     thead th:first-child, tbody td:first-child { padding-left: 14px; }
     thead th:last-child, tbody td:last-child { padding-right: 14px; }
     tbody td:first-child { min-width: 110px; }
+    .section-head { flex-direction: column; align-items: stretch; gap: 10px; }
+    .head-right { margin-left: 0; justify-content: space-between; width: 100%; }
+    .search-wrap { min-width: 0; }
   }
 </style>
 </head>
