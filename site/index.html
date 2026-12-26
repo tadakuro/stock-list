@@ -308,7 +308,7 @@
     </div>
 
     <footer>
-      <span>Data from the stock server</span><span class="sep">•</span><span>Auto-refreshes every minute</span>
+      <span>Data from the stock server</span><span class="sep">•</span><span>click Refresh to reload</span>
     </footer>
   </div>
 
@@ -403,8 +403,6 @@ async function load() {
 
 $('refresh').addEventListener('click', load);
 $('q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
-load();
-setInterval(load, 60000);
 </script>
 </body>
 </html>
